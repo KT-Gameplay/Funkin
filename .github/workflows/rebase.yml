@@ -23,26 +23,52 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Fetch latest base branch
+      - name: Fetch branches
         run: |
           git fetch origin preview/public-playtest
           git fetch origin Logo-atlas
 
-      - name: Rebase onto latest branch
+      - name: Rebase and resolve submodule conflicts
+        shell: bash
         run: |
-          git rebase origin/preview/public-playtest || {
-            if git diff --name-only --diff-filter=U | grep -qx "assets"; then
-              echo "Resolving assets submodule conflict..."
+          set -e
 
-              git checkout --ours -- assets
-              git add assets
+          BASE="origin/preview/public-playtest"
 
-              git rebase --continue
-            else
-              echo "Rebase failed due to other conflicts."
-              exit 1
-            fi
-          }
+          echo "Starting rebase..."
+
+          if git rebase "$BASE"; then
+            echo "Rebase completed successfully."
+          else
+            echo "Checking conflicts..."
+
+            while git rev-parse --verify REBASE_HEAD >/dev/null 2>&1; do
+
+              CONFLICTS=$(git diff --name-only --diff-filter=U)
+
+              if [ "$CONFLICTS" != "assets" ]; then
+                echo "Unexpected conflicts detected:"
+                echo "$CONFLICTS"
+                exit 1
+              fi
+
+              echo "Resolving assets submodule..."
+
+              ASSETS_COMMIT=$(git rev-parse "$BASE:assets")
+
+              echo "Using base branch assets commit: $ASSETS_COMMIT"
+
+              git update-index --add --cacheinfo \
+                160000 "$ASSETS_COMMIT" assets
+
+              echo "Continuing rebase..."
+
+              if ! GIT_EDITOR=true git rebase --continue; then
+                echo "Checking for additional conflicts..."
+              fi
+
+            done
+          fi
 
       - name: Push rebased branch
         run: |
