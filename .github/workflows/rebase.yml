@@ -16,16 +16,33 @@ jobs:
         with:
           ref: Logo-atlas
           fetch-depth: 0
+          submodules: false
 
       - name: Configure Git
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Rebase PR branch
+      - name: Fetch latest base branch
         run: |
           git fetch origin preview/public-playtest
-          git rebase origin/preview/public-playtest
+          git fetch origin Logo-atlas
+
+      - name: Rebase onto latest branch
+        run: |
+          git rebase origin/preview/public-playtest || {
+            if git diff --name-only --diff-filter=U | grep -qx "assets"; then
+              echo "Resolving assets submodule conflict..."
+
+              git checkout --ours -- assets
+              git add assets
+
+              git rebase --continue
+            else
+              echo "Rebase failed due to other conflicts."
+              exit 1
+            fi
+          }
 
       - name: Push rebased branch
         run: |
