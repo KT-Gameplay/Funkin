@@ -39,6 +39,7 @@ import haxe.ui.containers.Box;
 import haxe.ui.containers.Frame;
 import haxe.ui.containers.Grid;
 import haxe.ui.containers.HBox;
+import haxe.ui.containers.ScrollView;
 import haxe.ui.containers.VBox;
 import haxe.ui.core.Component;
 import haxe.ui.data.ArrayDataSource;
@@ -314,6 +315,11 @@ class ChartEditorEventDataToolbox extends ChartEditorBaseToolbox implements Char
 
       if (field != null)
       {
+        if (arrayInputs.exists(fieldId))
+        {
+          setArrayInputs(fieldId, value);
+          continue;
+        }
         field.pauseEvent(UIEvent.CHANGE, true);
 
         switch (Type.getClass(field))
@@ -397,6 +403,11 @@ class ChartEditorEventDataToolbox extends ChartEditorBaseToolbox implements Char
       var component:Null<Component> = toolboxEventsDataBox.findComponent(field.name);
       if (component == null) continue;
       var value:Null<Dynamic> = field.defaultValue;
+      if (arrayInputs.exists(field.name))
+      {
+        setArrayInputs(field.name, value);
+        continue;
+      }
       component.pauseEvent(UIEvent.CHANGE, true);
       switch (Type.getClass(component))
       {
@@ -1021,6 +1032,7 @@ class ChartEditorEventDataToolbox extends ChartEditorBaseToolbox implements Char
     // Clear the frame.
     target.removeAllComponents();
     customEventParams = null;
+    arrayInputs.clear();
 
     recursiveChildAdd(target, schema);
     if (eventKind == CustomSongEvent.KIND) addCustomEventParams(target);
@@ -1028,6 +1040,8 @@ class ChartEditorEventDataToolbox extends ChartEditorBaseToolbox implements Char
     _initializing = false;
     fitScrollHeights();
   }
+
+  var arrayInputs:Map<String, Array<Component>> = [];
 
   var customEventParams:Null<CustomEventParamsList> = null;
 
@@ -1196,6 +1210,93 @@ class ChartEditorEventDataToolbox extends ChartEditorBaseToolbox implements Char
     dropDown.selectedIndex = dropDown.dataSource.size - 1;
   }
 
+  /**
+   * Build a fixed-length horizontal row. The schema default array determines
+   * the number and initial types of the inputs.
+   */
+  function buildArrayInput(field:SongEventSchemaField):Component
+  {
+    var defaults:Array<Dynamic> = Std.isOfType(field.defaultValue, Array) ? cast field.defaultValue : [];
+    var current:Dynamic = chartEditorState.eventDataToPlace.get(field.name);
+    var values:Array<Dynamic> = Std.isOfType(current, Array) ? cast(current, Array<Dynamic>).copy() : defaults.copy();
+    var inputs:Array<Component> = [];
+    arrayInputs.set(field.name, inputs);
+
+    var scroll:ScrollView = new ScrollView();
+    scroll.id = field.name;
+    scroll.percentWidth = 100;
+    scroll.height = 52;
+
+    var row:HBox = new HBox();
+    scroll.addComponent(row);
+
+    for (i in 0...defaults.length)
+    {
+      var index:Int = i;
+      var initial:Dynamic = index < values.length ? values[index] : defaults[index];
+      var template:Dynamic = defaults[index];
+      var child:Component;
+
+      if (field.type == BOOL_ARRAY)
+      {
+        var checkbox:CheckBox = new CheckBox();
+        checkbox.selected = initial == true;
+        child = checkbox;
+      }
+      else if (field.type == FLOAT_ARRAY)
+      {
+        var stepper:NumberStepper = new NumberStepper();
+        stepper.width = 70;
+        stepper.step = field.step ?? 0.1;
+        if (field.min != null) stepper.min = field.min;
+        if (field.max != null) stepper.max = field.max;
+        stepper.value = initial ?? 0;
+        child = stepper;
+      }
+      else
+      {
+        var text:TextField = new TextField();
+        text.width = 100;
+        text.text = initial == null ? '' : Std.string(initial);
+        child = text;
+      }
+
+      inputs.push(child);
+      row.addComponent(child);
+      child.onChange = function(event:UIEvent)
+      {
+        var existing:Dynamic = chartEditorState.eventDataToPlace.get(field.name);
+        var updated:Array<Dynamic> = Std.isOfType(existing, Array) ? cast(existing, Array<Dynamic>).copy() : defaults.copy();
+        while (updated.length < defaults.length) updated.push(defaults[updated.length]);
+        updated[index] = Std.isOfType(child, CheckBox) ? cast(child, CheckBox).selected : event.target.value;
+        chartEditorState.eventDataToPlace.set(field.name, updated);
+        if (!_initializing && chartEditorState.currentEventSelection.length > 0)
+          editTargetsField(field.name, updated.copy());
+      };
+    }
+    return scroll;
+  }
+
+  function setArrayInputs(name:String, value:Dynamic):Void
+  {
+    var inputs:Array<Component> = arrayInputs.get(name);
+    if (inputs == null) return;
+    var values:Array<Dynamic> = Std.isOfType(value, Array) ? cast value : [];
+    for (i in 0...inputs.length)
+    {
+      var child:Component = inputs[i];
+      var item:Dynamic = i < values.length ? values[i] : null;
+      child.pauseEvent(UIEvent.CHANGE, true);
+      if (Std.isOfType(child, CheckBox)) cast(child, CheckBox).selected = item == true;
+      else if (Std.isOfType(child, NumberStepper))
+      {
+        if (item != null) cast(child, NumberStepper).value = item;
+      }
+      else if (Std.isOfType(child, TextField)) cast(child, TextField).text = item == null ? '' : Std.string(item);
+      child.resumeEvent(UIEvent.CHANGE, true, true);
+    }
+  }
+
   function recursiveChildAdd(parent:Component, schema:SongEventSchema)
   {
     // Ensure we have a cleared preview reference for rebuilt form
@@ -1307,6 +1408,8 @@ class ChartEditorEventDataToolbox extends ChartEditorBaseToolbox implements Char
             input.id = field.name;
             if (field.defaultValue != null) input.text = field.defaultValue;
           }
+        case ARRAY | BOOL_ARRAY | STRING_ARRAY | FLOAT_ARRAY:
+          input = buildArrayInput(field);
         case FRAME:
           hbox.removeComponent(label, true);
 
@@ -1369,7 +1472,7 @@ class ChartEditorEventDataToolbox extends ChartEditorBaseToolbox implements Char
       input.pauseEvent(UIEvent.CHANGE, true);
       input.onChange = function(event:UIEvent)
       {
-        if (field.type == FRAME) return;
+        if (field.type == FRAME || arrayInputs.exists(field.name)) return;
 
         var value:Any = event.target.value;
         if (beatFields.exists(field.name) && event.target.value != null)
