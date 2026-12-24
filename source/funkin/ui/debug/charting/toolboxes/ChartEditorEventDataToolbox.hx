@@ -1042,7 +1042,6 @@ class ChartEditorEventDataToolbox extends ChartEditorBaseToolbox implements Char
     fitScrollHeights();
   }
 
-  // ARRAY fields are managed separately from scalar inputs.
   var arrayInputs:Map<String, Array<Component>> = [];
   var arrayFields:Map<String, SongEventSchemaField> = [];
 
