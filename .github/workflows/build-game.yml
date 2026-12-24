@@ -8,6 +8,12 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      branch:
+        description: "Enter a branch name to build"
+        required: true
+        default: "main"
+        type: string
 
 permissions:
   contents: read
