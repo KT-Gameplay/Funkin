@@ -15,6 +15,18 @@ on:
         default: "main"
         type: string
 
+      submodule_repo:
+        description: "Assets repository (owner/repository)"
+        required: false
+        default: ""
+        type: string
+
+      submodule_commit:
+        description: "Assets commit SHA"
+        required: false
+        default: ""
+        type: string
+
 permissions:
   contents: read
 
@@ -30,6 +42,55 @@ jobs:
         with:
           submodules: recursive
           ref: ${{ inputs.branch || github.ref }}
+
+      # Override assets submodule only if both inputs are provided
+      - name: Select assets commit
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.submodule_repo != '' && inputs.submodule_commit != '' }}
+        shell: pwsh
+        env:
+          SUBMODULE_REPO: ${{ inputs.submodule_repo }}
+          SUBMODULE_COMMIT: ${{ inputs.submodule_commit }}
+        run: |
+          $repo = $env:SUBMODULE_REPO
+          $commit = $env:SUBMODULE_COMMIT
+
+          if ($repo -notmatch '^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$') {
+            throw "Invalid repository format. Use owner/repository."
+          }
+
+          if ($commit -notmatch '^[a-fA-F0-9]{40}$') {
+            throw "Please provide a full 40-character commit SHA."
+          }
+
+          $url = "https://github.com/$repo.git"
+
+          Push-Location assets
+          try {
+            git fetch --no-tags $url $commit
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to fetch the selected assets commit."
+            }
+
+            git checkout --detach FETCH_HEAD
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to checkout the selected assets commit."
+            }
+
+            git submodule update --init --recursive
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to update nested submodules."
+            }
+
+            Write-Host "Selected assets repository: $repo"
+            Write-Host "Selected assets commit:"
+            git log -1 --oneline
+          }
+          finally {
+            Pop-Location
+          }
 
       # Install Haxe
       - name: Setup Haxe
