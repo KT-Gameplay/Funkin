@@ -9,6 +9,7 @@ enum AssetEditorObjectCategory
 {
   STAGE;
   CHARACTER;
+  NOTESTYLE;
 }
 
 /**
