@@ -83,7 +83,7 @@ class AssetEditorNoteStyleDataHandler
   }
 
   /**
-   * Get the editable data belonging to a Note Style.
+   * Get the editable data belonging to a Notestyle.
    */
   public static function editNoteStyleData(state:AssetEditorState, noteStyleId:String):Null<NoteStyleData>
   {
