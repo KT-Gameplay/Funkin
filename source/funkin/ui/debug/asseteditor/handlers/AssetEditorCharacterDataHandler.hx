@@ -916,7 +916,7 @@ class AssetEditorCharacterDataHandler
    */
   public static function listTexturePrefixes(state:AssetEditorState, character:BaseCharacter, texture:AssetEditorTextureInfo):Array<AssetEditorFramePrefix>
   {
-    var created:Null<AssetEditorCharacterTexture> = getCreatedTexture(state, character.characterId, texture.assetPath);
+    var created:Null<AssetEditorTexture> = getCreatedTexture(state, character.characterId, texture.assetPath);
     if (created != null) return created.listPrefixes();
 
     if (texture.atlas)
@@ -1104,7 +1104,7 @@ class AssetEditorCharacterDataHandler
    * Find which of the standard animations a set of textures has.
    * @return Each animation found, with the index of the texture it's in.
    */
-  public static function detectStandardAnimations(textures:Array<AssetEditorCharacterTexture>):Array<
+  public static function detectStandardAnimations(textures:Array<AssetEditorTexture>):Array<
     {name:String, prefix:String, animType:String, texture:Int}>
   {
     var result:Array<
@@ -1171,7 +1171,7 @@ class AssetEditorCharacterDataHandler
       atlas: isAtlasRenderType(data.renderType)
     }];
 
-    var extraTextures:Null<Array<AssetEditorCharacterTexture>> = state.createdCharacterExtraTextures.get(charId);
+    var extraTextures:Null<Array<AssetEditorTexture>> = state.createdCharacterExtraTextures.get(charId);
     if (extraTextures != null)
     {
       for (extra in extraTextures)
@@ -1230,7 +1230,7 @@ class AssetEditorCharacterDataHandler
   /**
    * The texture made with New Character at an asset path, or its main texture for `null`.
    */
-  static function getCreatedTexture(state:AssetEditorState, charId:String, assetPath:Null<String>):Null<AssetEditorCharacterTexture>
+  static function getCreatedTexture(state:AssetEditorState, charId:String, assetPath:Null<String>):Null<AssetEditorTexture>
   {
     if (assetPath == null) return state.createdCharacterTextures.get(charId);
     for (extra in state.createdCharacterExtraTextures.get(charId) ?? [])
