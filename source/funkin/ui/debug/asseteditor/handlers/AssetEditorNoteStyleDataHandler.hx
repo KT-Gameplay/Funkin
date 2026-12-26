@@ -6,7 +6,7 @@ import funkin.data.notestyle.NoteStyleData.NoteStyleAssetData;
 import funkin.data.notestyle.NoteStyleData.NoteStyleAssetsData;
 
 /**
- * Handles the data of characters in the Asset Editor.
+ * Handles the data of notestyles in the Asset Editor.
  */
 @:access(funkin.ui.debug.asseteditor.AssetEditorState)
 class AssetEditorNoteStyleDataHandler
