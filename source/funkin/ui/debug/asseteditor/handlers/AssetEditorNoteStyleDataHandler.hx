@@ -9,7 +9,7 @@ import funkin.ui.debug.asseteditor.AssetEditorState;
 import funkin.ui.debug.asseteditor.AssetEditorObject;
 
 /**
- * Handles Note Style data in the Asset Editor.
+ * Handles the data of notestyles in the Asset Editor.
  */
 @:access(funkin.ui.debug.asseteditor.AssetEditorState)
 class AssetEditorNoteStyleDataHandler
