@@ -24,8 +24,7 @@ class CreateNoteStyleCommand implements AssetEditorCommand
   {
     state.createNoteStyle(noteStyleId, data);
 
-    var objectsToolbox:Null<AssetEditorObjectsToolbox> =
-      AssetEditorToolboxHandler.getObjectsToolbox(state);
+    var objectsToolbox:Null<AssetEditorObjectsToolbox> = AssetEditorToolboxHandler.getObjectsToolbox(state);
 
     if (objectsToolbox != null)
     {
@@ -38,20 +37,15 @@ class CreateNoteStyleCommand implements AssetEditorCommand
   {
     state.removeCreatedNoteStyle(noteStyleId);
 
-    AssetEditorToolboxHandler
-      .getObjectsToolbox(state)?.reloadEntries();
+    AssetEditorToolboxHandler.getObjectsToolbox(state)?.reloadEntries();
   }
 
-  public function shouldAddToHistory(
-    state:AssetEditorState
-  ):Bool
+  public function shouldAddToHistory(state:AssetEditorState):Bool
   {
     return true;
   }
 
-  public function mergeWith(
-    next:AssetEditorCommand
-  ):Bool
+  public function mergeWith(next:AssetEditorCommand):Bool
   {
     return false;
   }
