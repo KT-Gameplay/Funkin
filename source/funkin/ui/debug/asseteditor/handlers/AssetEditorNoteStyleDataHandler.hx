@@ -2,11 +2,14 @@ package funkin.ui.debug.asseteditor.handlers;
 
 #if FEATURE_ASSET_EDITOR
 import funkin.data.animation.AnimationData.UnnamedAnimationData;
+import funkin.data.notestyle.NoteStyleData;
 import funkin.data.notestyle.NoteStyleData.NoteStyleAssetData;
 import funkin.data.notestyle.NoteStyleData.NoteStyleAssetsData;
+import funkin.ui.debug.asseteditor.AssetEditorState;
+import funkin.ui.debug.asseteditor.AssetEditorObject;
 
 /**
- * Handles the data of notestyles in the Asset Editor.
+ * Handles Note Style data in the Asset Editor.
  */
 @:access(funkin.ui.debug.asseteditor.AssetEditorState)
 class AssetEditorNoteStyleDataHandler
@@ -46,21 +49,17 @@ class AssetEditorNoteStyleDataHandler
     return AssetEditorCharacterDataHandler.formatFrameIndices(anim.frameIndices);
   }
 
-  /**
-   * Returns false without changing the animation if parsing fails.
-   */
   public static function setIndices(anim:UnnamedAnimationData, text:String):Bool
   {
     var indices = AssetEditorCharacterDataHandler.parseFrameIndices(text);
-    if (indices == null) return false;
+
+    if (indices == null)
+      return false;
+
     anim.frameIndices = indices;
     return true;
   }
 
-  /**
-   * An absent asset uses the fallback. The caller must supply a valid local
-   * definition when switching back to local editing.
-   */
   public static function usesDefault(assets:NoteStyleAssetsData, key:String):Bool
   {
     return Reflect.field(assets, key) == null;
@@ -78,12 +77,82 @@ class AssetEditorNoteStyleDataHandler
     }
   }
 
-  /**
-   * Edit the asset's shared offsets, not the animation's offsets.
-   */
   public static function setAssetOffsets<T>(asset:NoteStyleAssetData<T>, x:Float, y:Float):Void
   {
     asset.offsets = [x, y];
+  }
+
+  /**
+   * Find a placed Note Style object by its ID.
+   */
+  public static function getNoteStyleObject(state:AssetEditorState, noteStyleId:String):Null<AssetEditorObject>
+  {
+    for (object in state.placedObjects)
+    {
+      if (object.category == NOTESTYLE && object.id == noteStyleId)
+      {
+        return object;
+      }
+    }
+
+    return null;
+  }
+
+  /**
+   * Get the editable data belonging to a placed Note Style.
+   */
+  public static function editNoteStyleData(state:AssetEditorState, noteStyleId:String):Null<NoteStyleData>
+  {
+    var object = getNoteStyleObject(state, noteStyleId);
+
+    return object?.noteStyleData;
+  }
+
+  /**
+   * Create an independent JSON snapshot.
+   */
+  public static function snapshot(data:NoteStyleData):String
+  {
+    return haxe.Json.stringify(data);
+  }
+
+  /**
+   * Restore a snapshot without replacing the root data reference.
+   * Requires the noteStyleData field added to AssetEditorObject.
+   */
+  public static function applyNoteStyleSnapshot(state:AssetEditorState, noteStyleId:String, json:String):Void
+  {
+    var data = editNoteStyleData(state, noteStyleId);
+
+    if (data == null) return;
+
+    var restored:Dynamic;
+
+    try
+    {
+      restored = haxe.Json.parse(json);
+    }
+    catch (e:Dynamic)
+    {
+      trace('Failed to restore Note Style snapshot: $e');
+      return;
+    }
+
+    if (restored == null)
+      return;
+
+    // Remove old fields, including optional assets that may
+    // no longer exist in the restored snapshot.
+    for (field in Reflect.fields(data))
+    {
+      if (!Reflect.hasField(restored, field)) Reflect.deleteField(data, field);
+    }
+
+    // Copy the restored fields into the existing object.
+    for (field in Reflect.fields(restored))
+    {
+      Reflect.setField(data, field, Reflect.field(restored, field));
+    }
   }
 }
 #end
