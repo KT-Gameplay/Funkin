@@ -1626,6 +1626,11 @@ class AssetEditorState extends UIState
     AssetEditorToolboxHandler.getPropertiesToolbox(this)?.refresh();
   }
 
+  public function deselectNoteStyle():Void
+  {
+    selectedNoteStyleId = null;
+  }
+
   @:bind(menubarItemSave, MouseEvent.CLICK)
   function onMenubarSave(_)
   {
