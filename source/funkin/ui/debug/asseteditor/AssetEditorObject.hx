@@ -4,7 +4,7 @@ package funkin.ui.debug.asseteditor;
 import flixel.FlxSprite;
 import funkin.play.character.BaseCharacter;
 import funkin.play.stage.Stage;
-import funkin.data.notestyle.NoteStyleData.NoteStyleData;
+import funkin.data.notestyle.NoteStyleData;
 
 enum AssetEditorObjectCategory
 {
