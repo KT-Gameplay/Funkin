@@ -83,31 +83,13 @@ class AssetEditorNoteStyleDataHandler
   }
 
   /**
-   * Find a placed Note Style object by its ID.
-   */
-  public static function getNoteStyleObject(state:AssetEditorState, noteStyleId:String):Null<AssetEditorObject>
-  {
-    for (object in state.placedObjects)
-    {
-      if (object.category == NOTESTYLE && object.id == noteStyleId)
-      {
-        return object;
-      }
-    }
-
-    return null;
-  }
-
-  /**
-   * Get the editable data belonging to a placed Note Style.
+   * Get the editable data belonging to a Note Style.
    */
   public static function editNoteStyleData(state:AssetEditorState, noteStyleId:String):Null<NoteStyleData>
   {
-    var object = getNoteStyleObject(state, noteStyleId);
-
-    return object?.noteStyleData;
+    return state.createdNoteStyles.get(noteStyleId);
   }
-
+  
   /**
    * Create an independent JSON snapshot.
    */
