@@ -21,6 +21,7 @@ import funkin.audio.FunkinSound;
 import funkin.data.animation.AnimationData;
 import funkin.data.character.CharacterData;
 import funkin.data.stage.StageData;
+import funkin.data.notestyle.NoteStyleData;
 import funkin.graphics.FunkinCamera;
 import funkin.graphics.FunkinSprite;
 import funkin.group.FunkinGroup;
@@ -37,6 +38,7 @@ import funkin.ui.debug.asseteditor.components.AssetEditorGameView;
 import funkin.ui.debug.asseteditor.components.AssetEditorNewCharacterDialog;
 import funkin.ui.debug.asseteditor.components.AssetEditorNewPropDialog;
 import funkin.ui.debug.asseteditor.components.AssetEditorNewStageDialog;
+import funkin.ui.debug.asseteditor.components.AssetEditorNewNoteStyleDialog;
 import funkin.ui.debug.asseteditor.components.AssetEditorPreferencesDialog;
 import funkin.ui.debug.asseteditor.components.AssetEditorSelectionBox;
 import funkin.ui.debug.asseteditor.components.AssetEditorSelectionShader;
@@ -401,6 +403,10 @@ class AssetEditorState extends UIState
    * Props locked from the Build tab.
    */
   var lockedProps:Array<funkin.play.stage.StageProp> = [];
+
+  // Notestyles
+  var createdNoteStyles:Map<String, NoteStyleData> = [];
+  var selectedNoteStyleId:Null<String> = null;
 
   // Build tab dragging
 
