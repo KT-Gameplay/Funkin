@@ -13,7 +13,7 @@ import haxe.ui.containers.dialogs.Dialog;
  * Dialog for creating a new Note Style.
  */
 @:access(funkin.ui.debug.asseteditor.AssetEditorState)
-@:build(haxe.ui.macros.ComponentMacros.build('assets/exclude/ui/editors/asset-editor/dialogs/new-note-style.xml'))
+@:build(haxe.ui.macros.ComponentMacros.build('assets/exclude/ui/editors/asset-editor/dialogs/new-notestyle.xml'))
 class AssetEditorNewNoteStyleDialog extends Dialog
 {
   static final VALID_ID:EReg = ~/^[a-z0-9_-]+$/;
