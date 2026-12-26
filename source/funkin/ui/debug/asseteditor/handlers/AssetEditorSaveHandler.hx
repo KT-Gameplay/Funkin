@@ -115,7 +115,7 @@ class AssetEditorSaveHandler
     if (data == null) throw 'The character no longer exists.';
 
     var saved:CharacterData = data;
-    var texture:Null<AssetEditorCharacterTexture> = state.createdCharacterTextures.get(charId);
+    var texture:Null<AssetEditorTexture> = state.createdCharacterTextures.get(charId);
     if (texture != null)
     {
       var copy:Null<CharacterData> = AssetEditorCharacterDataHandler.cloneCharacterData(data, charId);
@@ -534,7 +534,7 @@ class AssetEditorSaveHandler
 
     var data:Null<CharacterData> = null;
     var texture:Null<AssetEditorTexture> = null;
-    var extraTextures:Map<String, AssetEditorCharacterTexture> = [];
+    var extraTextures:Map<String, AssetEditorTexture> = [];
     try
     {
       data = AssetEditorCharacterDataHandler.parseCharacterData(FileUtil.readStringFromPath(jsonPath), charId);
@@ -606,7 +606,7 @@ class AssetEditorSaveHandler
   /**
    * Load a texture saved beside a JSON.
    */
-  static function loadTextureBeside(folder:String, assetPath:String):AssetEditorCharacterTexture
+  static function loadTextureBeside(folder:String, assetPath:String):AssetEditorTexture
   {
     var path:String = findCharacterTextureBeside(folder, assetPath) ?? Path.join([folder, '$assetPath.xml']);
     var result = AssetEditorTexture.load(path);
