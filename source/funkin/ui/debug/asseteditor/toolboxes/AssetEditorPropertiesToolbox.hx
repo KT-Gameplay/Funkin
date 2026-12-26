@@ -1302,6 +1302,15 @@ class AssetEditorPropertiesToolbox extends AssetEditorBaseToolbox
       resetPanel();
     }
 
+    if (assetEditorState.selectedNoteStyleId != null)
+    {
+      propertiesStageBox.hidden = true;
+      propertiesCharacterBox.hidden = true;
+      propertiesEmptyLabel.hidden = false;
+      propertiesEmptyLabel.text = 'Note Style selected: ' + assetEditorState.selectedNoteStyleId;
+      return;
+    }
+
     var primary:Null<BaseCharacter> = getPrimaryCharacter();
     var data:Null<CharacterData> = primary != null ? CharacterRegistry.instance.fetchCharacterData(primary.characterId) : null;
 
