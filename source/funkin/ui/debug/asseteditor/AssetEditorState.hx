@@ -1598,6 +1598,34 @@ class AssetEditorState extends UIState
     if (object.category == STAGE) this.applyStageCameraFilters();
   }
 
+  public function createNoteStyle(id:String, data:NoteStyleData):Void
+  {
+    createdNoteStyles.set(id, data);
+    selectedNoteStyleId = id;
+    cancelPlacement();
+    selectedObjects = [];
+  }
+
+  public function removeCreatedNoteStyle(id:String):Void
+  {
+    createdNoteStyles.remove(id);
+    if (selectedNoteStyleId == id) selectedNoteStyleId = null;
+  }
+
+  public function isNoteStyleIdTaken(id:String):Bool
+  {
+    return createdNoteStyles.exists(id);
+  }
+
+  public function selectNoteStyle(id:String):Void
+  {
+    if (!createdNoteStyles.exists(id)) return;
+    cancelPlacement();
+    selectedObjects = [];
+    selectedNoteStyleId = id;
+    AssetEditorToolboxHandler.getPropertiesToolbox(this)?.refresh();
+  }
+
   @:bind(menubarItemSave, MouseEvent.CLICK)
   function onMenubarSave(_)
   {
@@ -1702,6 +1730,15 @@ class AssetEditorState extends UIState
     newCharacterDialog.showDialog();
     newCharacterDialog.onDialogClosed = (_) -> newCharacterDialog = null;
   }
+
+function onNewNoteStyle(_):Void
+{
+  var dialog = new AssetEditorNewNoteStyleDialog(this, isNoteStyleIdTaken, function(name, author, fallback)
+  {
+    return null;
+  });
+  dialog.showDialog();
+}
 
   /**
    * Add a character made with New Character, and start placing it.
