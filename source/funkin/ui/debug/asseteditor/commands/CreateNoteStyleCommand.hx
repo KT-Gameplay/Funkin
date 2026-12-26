@@ -23,23 +23,22 @@ class CreateNoteStyleCommand implements AssetEditorCommand
   public function execute(state:AssetEditorState):Void
   {
     state.createNoteStyle(noteStyleId, data);
-
-    var objectsToolbox:Null<AssetEditorObjectsToolbox> = AssetEditorToolboxHandler.getObjectsToolbox(state);
-
-    if (objectsToolbox != null)
+    var toolbox = AssetEditorToolboxHandler.getObjectsToolbox(state);
+    if (toolbox != null)
     {
-      objectsToolbox.reloadEntries();
-      objectsToolbox.selectEntry(NOTESTYLE, noteStyleId);
+      toolbox.reloadEntries();
+      toolbox.selectEntry(NOTESTYLE, noteStyleId);
     }
+    AssetEditorToolboxHandler.getPropertiesToolbox(state)?.refresh();
   }
 
   public function undo(state:AssetEditorState):Void
   {
     state.removeCreatedNoteStyle(noteStyleId);
-
     AssetEditorToolboxHandler.getObjectsToolbox(state)?.reloadEntries();
+    AssetEditorToolboxHandler.getPropertiesToolbox(state)?.refresh();
   }
-
+  
   public function shouldAddToHistory(state:AssetEditorState):Bool
   {
     return true;
