@@ -226,8 +226,10 @@ class AssetEditorObjectsToolbox extends AssetEditorBaseToolbox
       switch (entry.category)
       {
         case CHARACTER:
+          assetEditorState.deselectNoteStyle();
           assetEditorState.beginCharacterPlacement(entry.id);
         case STAGE:
+          assetEditorState.deselectNoteStyle();
           assetEditorState.cancelPlacement();
           assetEditorState.requestStage(entry.id);
         case NOTESTYLE:
