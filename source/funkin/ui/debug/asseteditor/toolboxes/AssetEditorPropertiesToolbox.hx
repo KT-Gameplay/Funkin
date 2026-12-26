@@ -16,7 +16,7 @@ import funkin.play.character.BaseCharacter.CharacterType;
 import funkin.play.stage.Bopper;
 import funkin.play.stage.Stage;
 import funkin.play.stage.StageProp;
-import funkin.ui.debug.asseteditor.AssetEditorCharacterTexture;
+import funkin.ui.debug.asseteditor.AssetEditorTexture;
 import funkin.ui.debug.asseteditor.AssetEditorObject;
 import funkin.ui.debug.asseteditor.commands.CreateVariationCommand;
 import funkin.ui.debug.asseteditor.commands.EditCharacterDataCommand;
@@ -3374,8 +3374,8 @@ class AssetEditorPropertiesToolbox extends AssetEditorBaseToolbox
    */
   function loadAnimatedPropTexture(index:Int, path:String, label:Label):Void
   {
-    var result = AssetEditorCharacterTexture.load(path);
-    var texture:Null<AssetEditorCharacterTexture> = result.texture;
+    var result = AssetEditorTexture.load(path);
+    var texture:Null<AssetEditorTexture> = result.texture;
     if (texture == null)
     {
       AssetEditorSaveHandler.notify(assetEditorState, "Couldn't Load Texture", result.error ?? 'Failed to load "$path".', NotificationType.Error);

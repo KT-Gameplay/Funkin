@@ -390,7 +390,7 @@ class AssetEditorState extends UIState
   /**
    * Spritesheets and texture atlases loaded from disk for animated props, by path.
    */
-  var externalPropTextures:Map<String, AssetEditorCharacterTexture> = [];
+  var externalPropTextures:Map<String, AssetEditorTexture> = [];
 
   /**
    * The prop copied from the Build tab.
@@ -494,8 +494,8 @@ class AssetEditorState extends UIState
 
   // Character data
   var characterDataBackups:Map<String, CharacterData> = [];
-  var createdCharacterTextures:Map<String, AssetEditorCharacterTexture> = [];
-  var createdCharacterExtraTextures:Map<String, Array<AssetEditorCharacterTexture>> = [];
+  var createdCharacterTextures:Map<String, AssetEditorTexture> = [];
+  var createdCharacterExtraTextures:Map<String, Array<AssetEditorTexture>> = [];
   var savedCreatedCharacters:Map<String, Bool> = [];
 
   /**
@@ -1700,7 +1700,7 @@ class AssetEditorState extends UIState
   /**
    * Add a character made with New Character, and start placing it.
    */
-  public function onCharacterCreated(charId:String, data:CharacterData, texture:AssetEditorCharacterTexture, ?extraTextures:Array<AssetEditorCharacterTexture>):Void
+  public function onCharacterCreated(charId:String, data:CharacterData, texture:AssetEditorTexture, ?extraTextures:Array<AssetEditorTexture>):Void
   {
     this.performCommand(new CreateCharacterCommand(charId, data, texture, extraTextures));
     this.beginCharacterPlacement(charId);
