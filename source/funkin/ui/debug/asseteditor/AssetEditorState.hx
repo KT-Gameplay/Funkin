@@ -1736,14 +1736,25 @@ class AssetEditorState extends UIState
     newCharacterDialog.onDialogClosed = (_) -> newCharacterDialog = null;
   }
 
-function onNewNoteStyle(_):Void
-{
-  var dialog = new AssetEditorNewNoteStyleDialog(this, isNoteStyleIdTaken, function(name, author, fallback)
+  function onNewNoteStyle(_):Void
   {
-    return null;
-  });
-  dialog.showDialog();
-}
+    var dialog = new AssetEditorNewNoteStyleDialog(
+      this,
+      isNoteStyleIdTaken,
+      function(name:String, author:String, fallback:Null<String>):NoteStyleData
+      {
+        return {
+          version: funkin.data.notestyle.NoteStyleRegistry.NOTE_STYLE_DATA_VERSION,
+          name: name,
+          author: author,
+          fallback: fallback,
+          assets: {}
+       };
+      }
+    );
+
+    dialog.showDialog();
+  }
 
   /**
    * Add a character made with New Character, and start placing it.
