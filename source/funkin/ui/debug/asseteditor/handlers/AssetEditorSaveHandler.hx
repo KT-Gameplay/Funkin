@@ -5,6 +5,7 @@ import funkin.data.animation.AnimationData;
 import funkin.data.character.CharacterData;
 import funkin.data.character.CharacterRegistry;
 import funkin.data.notestyle.NoteStyleData;
+import funkin.data.notestyle.NoteStyleRegistry;
 import funkin.data.stage.StageData;
 import funkin.data.stage.StageRegistry;
 import funkin.ui.debug.asseteditor.AssetEditorCharacterTexture;
@@ -57,17 +58,23 @@ class AssetEditorSaveHandler
       case STAGE:
         saveStage(state, object.id, saveAs, toFolder);
       case NOTESTYLE:
-        saveNoteStyle(state, object, toFolder);
+        saveNoteStyle(state, object, saveAs, toFolder);
     }
   }
 
-  static function saveNoteStyle(state:AssetEditorState, object:AssetEditorObject, toFolder:Bool):Void
+  static function saveNoteStyle(state:AssetEditorState, object:AssetEditorObject, saveAs:Bool, toFolder:Bool):Void
   {
     if (object.noteStyleData == null) return;
+    var path:Null<String> = state.noteStyleSavePaths.get(object.id);
+    if (!saveAs && !toFolder && path != null)
+    {
+      writeNoteStyle(state, object, path);
+      return;
+    }
 
     if (toFolder)
     {
-      FileUtil.browseForDirectory('Save Note Style To Folder', folder -> writeNoteStyle(state, object, Path.join([folder, '${object.id}.json'])), null, null);
+      FileUtil.browseForDirectory('Save Note Style To Folder', folder -> writeNoteStyle(state, object, Path.join([folder, '${object.id}.json'])), null, path != null ? Path.directory(path) : null);
       return;
     }
 
@@ -75,7 +82,7 @@ class AssetEditorSaveHandler
     {
       if (!isArchive(selectedPath, 'fnfn') && !isArchive(selectedPath, 'json')) selectedPath += '.fnfn';
       writeNoteStyle(state, object, selectedPath);
-    }, null, '${object.id}.fnfn');
+    }, null, path != null && isArchive(path, 'fnfn') ? path : '${object.id}.fnfn');
   }
 
   static function writeNoteStyle(state:AssetEditorState, object:AssetEditorObject, path:String):Void
@@ -99,6 +106,7 @@ class AssetEditorSaveHandler
       notify(state, 'Couldn\'t Save Note Style', 'Failed to save "${object.id}": $e', Error);
       return;
     }
+    state.noteStyleSavePaths.set(object.id, path);
     notify(state, 'Note Style Saved', 'Saved "${object.id}" to $path', Success);
   }
 
@@ -415,7 +423,7 @@ class AssetEditorSaveHandler
    */
   public static function canOpenFile(state:AssetEditorState, path:String):Bool
   {
-    return FileUtil.fileExists(path) && (isArchive(path, Constants.EXT_CHARACTER) || isArchive(path, Constants.EXT_STAGE));
+    return FileUtil.fileExists(path) && (isArchive(path, Constants.EXT_CHARACTER) || isArchive(path, Constants.EXT_STAGE) || isArchive(path, 'fnfn'));
   }
 
   /**
@@ -435,8 +443,66 @@ class AssetEditorSaveHandler
       openStage(state, path, rememberPath);
       return true;
     }
-    notify(state, 'Couldn\'t Open File', 'Only .${Constants.EXT_CHARACTER} and .${Constants.EXT_STAGE} files can be opened here.', Warning);
+    if (isArchive(path, 'fnfn'))
+    {
+      openNoteStyle(state, path, rememberPath);
+      return true;
+    }
+    notify(state, 'Couldn\'t Open File', 'Only .${Constants.EXT_CHARACTER}, .${Constants.EXT_STAGE} and .fnfn files can be opened here.', Warning);
     return false;
+  }
+
+  /** Open a Note Style archive, using the same temporary extraction as stages. */
+  static function openNoteStyle(state:AssetEditorState, path:String, rememberPath:Bool = true):Void
+  {
+    var jsonPath:String;
+    var data:Null<NoteStyleData>;
+    try
+    {
+      jsonPath = unpackArchive(path, 'fnfn');
+      data = NoteStyleRegistry.instance.parseEntryDataRaw(FileUtil.readStringFromPath(jsonPath), Path.withoutDirectory(jsonPath));
+      if (data == null) throw 'The file is not valid Note Style data.';
+
+      // Resolve exported texture paths relative to the extracted JSON, as with stages.
+      var folder:String = Path.directory(jsonPath);
+      #if sys
+      for (field in Reflect.fields(data.assets))
+      {
+        var asset:Dynamic = Reflect.field(data.assets, field);
+        if (asset == null || asset.assetPath == null) continue;
+        var original:String = asset.assetPath;
+        if (Path.isAbsolute(original) || original.startsWith('#')) continue;
+        var local:String = Path.join([folder, original]);
+        if (FileSystem.exists('$local.png') || FileSystem.exists(local))
+        {
+          state.openedTextureAssetPaths.set(Path.normalize(local), original);
+          asset.assetPath = local;
+        }
+      }
+      #end
+    }
+    catch (e:Dynamic)
+    {
+      notify(state, 'Couldn\'t Open Note Style', 'Failed to read "$path": $e', Error);
+      return;
+    }
+    if (data == null) return;
+    var opened:NoteStyleData = data;
+    var id:String = Path.withoutExtension(Path.withoutDirectory(jsonPath));
+    var existing:Null<AssetEditorObject> = AssetEditorNoteStyleDataHandler.getNoteStyleObject(state, id);
+    if (existing == null)
+    {
+      AssetEditorNoteStyleDataHandler.createNoteStyle(state, id, opened);
+      if (rememberPath) state.noteStyleSavePaths.set(id, path);
+      return;
+    }
+    Dialogs.messageBox('Replace "$id" with the opened file?', 'Open Note Style', MessageBoxType.TYPE_YESNO, true, function(button:DialogButton)
+    {
+      if (button != DialogButton.YES || state.criticalFailure) return;
+      AssetEditorNoteStyleDataHandler.applyNoteStyleSnapshot(state, id, haxe.Json.stringify(opened));
+      state.setSelection([existing]);
+      if (rememberPath) state.noteStyleSavePaths.set(id, path);
+    });
   }
 
   /**
