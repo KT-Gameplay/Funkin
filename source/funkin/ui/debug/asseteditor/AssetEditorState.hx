@@ -506,6 +506,8 @@ class AssetEditorState extends UIState
   var createdVariations:Map<String, Bool> = [];
   var characterSavePaths:Map<String, String> = [];
 
+  var noteStyleSavePaths:Map<String, String> = [];
+
   /**
    * Whether something changed since the last backup.
    */
