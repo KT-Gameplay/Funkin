@@ -8,6 +8,8 @@ import funkin.play.stage.Stage;
 import funkin.data.notestyle.NoteStyleRegistry;
 import funkin.ui.debug.asseteditor.AssetEditorObject.AssetEditorObjectCategory;
 import haxe.ui.components.Image;
+import haxe.ui.components.Button;
+import funkin.ui.debug.asseteditor.components.AssetEditorNewNoteStyleDialog;
 import haxe.ui.components.Label;
 import haxe.ui.components.TextField;
 import haxe.ui.containers.HBox;
@@ -61,6 +63,16 @@ class AssetEditorObjectsToolbox extends AssetEditorBaseToolbox
     objectsToolboxRows.registerEvent(MouseEvent.MOUSE_OUT, _ -> updateHover(null, null));
     objectsSearch.onChange = _ -> rebuildList();
 
+    var newStyle = new Button();
+    newStyle.text = 'New Note Style';
+    newStyle.onClick = _ ->
+    {
+      var dialog = new AssetEditorNewNoteStyleDialog(assetEditorState,
+        id -> assetEditorState.createdNoteStyles.exists(id) || NoteStyleRegistry.instance.listEntryIds().contains(id),
+        (name, author, fallback) -> assetEditorState.makeNoteStyleData(name, author, fallback));
+      dialog.showDialog();
+    };
+    objectsSearch.parentComponent.addComponentAt(newStyle, objectsSearch.parentComponent.getComponentIndex(objectsSearch) + 1);
     reloadEntries();
   }
 
@@ -94,8 +106,13 @@ class AssetEditorObjectsToolbox extends AssetEditorBaseToolbox
     var noteStyles:Array<AssetEditorObjectEntry> = [];
     for (noteStyleId in NoteStyleRegistry.instance.listEntryIds())
     {
-      var styleData:Null<NoteStyleData> = NoteStyleRegistry.instance.fetchEntry(noteStyleId);
+      var styleData = NoteStyleRegistry.instance.fetchEntry(noteStyleId)?._data;
       noteStyles.push({category: NOTESTYLE, id: noteStyleId, name: styleData?.name ?? noteStyleId});
+    }
+
+    for (id => object in assetEditorState.createdNoteStyles)
+    {
+      noteStyles.push({category: NOTESTYLE, id: id, name: object.noteStyleData?.name ?? id});
     }
 
     for (list in [stages, characters, noteStyles])
