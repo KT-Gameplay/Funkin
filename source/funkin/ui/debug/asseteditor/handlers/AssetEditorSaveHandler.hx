@@ -55,7 +55,29 @@ class AssetEditorSaveHandler
         saveCharacter(state, object.id, saveAs, toFolder);
       case STAGE:
         saveStage(state, object.id, saveAs, toFolder);
+      case NOTESTYLE:
+        saveNoteStyle(state, object);
     }
+  }
+
+  static function saveNoteStyle(state:AssetEditorState, object:AssetEditorObject):Void
+  {
+    if (object.noteStyleData == null) return;
+    FileUtil.browseForSaveFile('Save Note Style JSON', [], function(path:String)
+    {
+      #if sys
+      if (!path.toLowerCase().endsWith('.json')) path += '.json';
+      try
+      {
+        File.saveContent(path, haxe.Json.stringify(object.noteStyleData, null, '  '));
+        notify(state, 'Note Style Saved', 'Saved "${object.id}" to $path', Success);
+      }
+      catch (e:Dynamic)
+      {
+        notify(state, 'Could not save Note Style', Std.string(e), Error);
+      }
+      #end
+    }, null, '${object.id}.json');
   }
 
   /**
