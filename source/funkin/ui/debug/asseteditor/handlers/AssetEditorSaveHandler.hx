@@ -63,21 +63,24 @@ class AssetEditorSaveHandler
   static function saveNoteStyle(state:AssetEditorState, object:AssetEditorObject):Void
   {
     if (object.noteStyleData == null) return;
-    FileUtil.browseForSaveFile('Save Note Style JSON', [], function(path:String)
+
+    FileUtil.browseForSaveFile('Save Note Style As', [FileUtil.FILE_FILTER_FNFN], function(selectedPath:String)
     {
-      #if sys
-      if (!path.toLowerCase().endsWith('.json')) path += '.json';
+      if (Path.extension(selectedPath).toLowerCase() != 'fnfn') selectedPath += '.fnfn';
+
       try
       {
-        File.saveContent(path, haxe.Json.stringify(object.noteStyleData, null, '  '));
-        notify(state, 'Note Style Saved', 'Saved "${object.id}" to $path', Success);
+        writeArchive(selectedPath, object.id, jsonPath ->
+        {
+          FileUtil.writeStringToPath(jsonPath, haxe.Json.stringify(object.noteStyleData, null, '  '), Force);
+        });
+        notify(state, 'Note Style Saved', 'Saved "${object.id}" to $selectedPath', Success);
       }
       catch (e:Dynamic)
       {
-        notify(state, 'Could not save Note Style', Std.string(e), Error);
+        notify(state, 'Couldn\\'t Save Note Style', 'Failed to save "${object.id}": $e', Error);
       }
-      #end
-    }, null, '${object.id}.json');
+    }, null, '${object.id}.fnfn');
   }
 
   /**
