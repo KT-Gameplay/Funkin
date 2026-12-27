@@ -56,31 +56,49 @@ class AssetEditorSaveHandler
       case STAGE:
         saveStage(state, object.id, saveAs, toFolder);
       case NOTESTYLE:
-        saveNoteStyle(state, object);
+        saveNoteStyle(state, object, toFolder);
     }
   }
 
-  static function saveNoteStyle(state:AssetEditorState, object:AssetEditorObject):Void
+  static function saveNoteStyle(state:AssetEditorState, object:AssetEditorObject, toFolder:Bool):Void
   {
     if (object.noteStyleData == null) return;
 
-    FileUtil.browseForSaveFile('Save Note Style As', [FileUtil.FILE_FILTER_FNFN], function(selectedPath:String)
+    if (toFolder)
     {
-      if (Path.extension(selectedPath).toLowerCase() != 'fnfn') selectedPath += '.fnfn';
+      FileUtil.browseForDirectory('Save Note Style To Folder', folder -> writeNoteStyle(state, object, Path.join([folder, '${object.id}.json'])), null, null);
+      return;
+    }
 
-      try
-      {
-        writeArchive(selectedPath, object.id, jsonPath ->
-        {
-          FileUtil.writeStringToPath(jsonPath, haxe.Json.stringify(object.noteStyleData, null, '  '), Force);
-        });
-        notify(state, 'Note Style Saved', 'Saved "${object.id}" to $selectedPath', Success);
-      }
-      catch (e:Dynamic)
-      {
-        notify(state, 'Couldn\\'t Save Note Style', 'Failed to save "${object.id}": $e', Error);
-      }
+    FileUtil.browseForSaveFile('Save Note Style As', [FileUtil.FILE_FILTER_FNFN, FileUtil.FILE_FILTER_JSON], function(selectedPath:String)
+    {
+      if (!isArchive(selectedPath, 'fnfn') && !isArchive(selectedPath, 'json')) selectedPath += '.fnfn';
+      writeNoteStyle(state, object, selectedPath);
     }, null, '${object.id}.fnfn');
+  }
+
+  static function writeNoteStyle(state:AssetEditorState, object:AssetEditorObject, path:String):Void
+  {
+    var data = object.noteStyleData;
+    if (data == null) return;
+
+    try
+    {
+      if (isArchive(path, 'fnfn'))
+      {
+        writeArchive(path, object.id, jsonPath -> FileUtil.writeStringToPath(jsonPath, haxe.Json.stringify(data, null, '  '), Force));
+      }
+      else
+      {
+        FileUtil.writeStringToPath(path, haxe.Json.stringify(data, null, '  '), Force);
+      }
+    }
+    catch (e:Dynamic)
+    {
+      notify(state, 'Couldn\'t Save Note Style', 'Failed to save "${object.id}": $e', Error);
+      return;
+    }
+    notify(state, 'Note Style Saved', 'Saved "${object.id}" to $path', Success);
   }
 
   /**
