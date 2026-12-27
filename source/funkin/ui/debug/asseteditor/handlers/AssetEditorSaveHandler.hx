@@ -4,6 +4,7 @@ package funkin.ui.debug.asseteditor.handlers;
 import funkin.data.animation.AnimationData;
 import funkin.data.character.CharacterData;
 import funkin.data.character.CharacterRegistry;
+import funkin.data.notestyle.NoteStyleData;
 import funkin.data.stage.StageData;
 import funkin.data.stage.StageRegistry;
 import funkin.ui.debug.asseteditor.AssetEditorCharacterTexture;
@@ -86,11 +87,11 @@ class AssetEditorSaveHandler
     {
       if (isArchive(path, 'fnfn'))
       {
-        writeArchive(path, object.id, jsonPath -> FileUtil.writeStringToPath(jsonPath, haxe.Json.stringify(data, null, '  '), Force));
+        writeArchive(path, object.id, jsonPath -> writeNoteStyleJson(object, jsonPath));
       }
       else
       {
-        FileUtil.writeStringToPath(path, haxe.Json.stringify(data, null, '  '), Force);
+        writeNoteStyleJson(object, path);
       }
     }
     catch (e:Dynamic)
@@ -99,6 +100,39 @@ class AssetEditorSaveHandler
       return;
     }
     notify(state, 'Note Style Saved', 'Saved "${object.id}" to $path', Success);
+  }
+
+  /**
+   * Write a Note Style JSON and its explicitly defined textures beside it.
+   * Work on a copy so exporting does not change the editor's asset paths.
+   */
+  static function writeNoteStyleJson(object:AssetEditorObject, path:String):Void
+  {
+    var data:Null<NoteStyleData> = object.noteStyleData;
+    if (data == null) throw 'The Note Style no longer exists.';
+    var saved:NoteStyleData = haxe.Json.parse(haxe.Json.stringify(data));
+    var folder:String = Path.directory(path);
+    var baseFolder:String = 'gameplay/notestyles/${object.id}';
+    var copied:Map<String, String> = [];
+
+    // All asset entries share assetPath and renderType, but their data differs.
+    for (field in Reflect.fields(saved.assets))
+    {
+      var asset:Dynamic = Reflect.field(saved.assets, field);
+      if (asset == null || asset.assetPath == null || asset.assetPath == '') continue;
+      var original:String = asset.assetPath;
+      var kind:String = (asset.renderType ?? 'sparrow').toLowerCase();
+      var cacheKey:String = '$kind:$original';
+      var copiedPath:Null<String> = copied.get(cacheKey);
+      if (copiedPath == null)
+      {
+        copiedPath = copyGameTexture(original, baseFolder, kind, folder);
+        copied.set(cacheKey, copiedPath);
+      }
+      asset.assetPath = copiedPath;
+    }
+
+    FileUtil.writeStringToPath(path, haxe.Json.stringify(saved, null, '  '), Force);
   }
 
   /**
