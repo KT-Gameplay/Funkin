@@ -419,11 +419,11 @@ class AssetEditorSaveHandler
   }
 
   /**
-   * Whether a file is a `.fnfchar` or `.fnfs` the editor can open.
+   * Whether the editor can open this archive or a standalone Note Style JSON.
    */
   public static function canOpenFile(state:AssetEditorState, path:String):Bool
   {
-    return FileUtil.fileExists(path) && (isArchive(path, Constants.EXT_CHARACTER) || isArchive(path, Constants.EXT_STAGE) || isArchive(path, 'fnfn'));
+    return FileUtil.fileExists(path) && (isArchive(path, Constants.EXT_CHARACTER) || isArchive(path, Constants.EXT_STAGE) || isArchive(path, 'fnfn') || isNoteStyleJson(path));
   }
 
   /**
@@ -443,16 +443,35 @@ class AssetEditorSaveHandler
       openStage(state, path, rememberPath);
       return true;
     }
-    if (isArchive(path, 'fnfn'))
+    if (isArchive(path, 'fnfn') || isNoteStyleJson(path))
     {
       openNoteStyle(state, path, rememberPath);
       return true;
     }
-    notify(state, 'Couldn\'t Open File', 'Only .${Constants.EXT_CHARACTER}, .${Constants.EXT_STAGE} and .fnfn files can be opened here.', Warning);
+    notify(state, 'Couldn\'t Open File', 'Only .${Constants.EXT_CHARACTER}, .${Constants.EXT_STAGE} and .fnfn archives or Note Style .json files can be opened here.', Warning);
     return false;
   }
 
-  /** Open a Note Style archive, using the same temporary extraction as stages. */
+  /** Identify standalone Note Style JSON before routing it to the Note Style loader. */
+  static function isNoteStyleJson(path:String):Bool
+  {
+    if (!isArchive(path, 'json')) return false;
+    try
+    {
+      var raw:Dynamic = haxe.Json.parse(FileUtil.readStringFromPath(path));
+      if (raw == null || !Reflect.hasField(raw, 'assets') || !Reflect.hasField(raw, 'name') || !Reflect.hasField(raw, 'author')) return false;
+      var assets:Dynamic = Reflect.field(raw, 'assets');
+      if (assets == null) return false;
+      // Note Styles have an assets object, unlike character and stage data.
+      return NoteStyleRegistry.instance.parseEntryDataRaw(FileUtil.readStringFromPath(path), Path.withoutDirectory(path)) != null;
+    }
+    catch (e:Dynamic)
+    {
+      return false;
+    }
+  }
+
+  /** Open a Note Style archive or standalone JSON. */
   static function openNoteStyle(state:AssetEditorState, path:String, rememberPath:Bool = true):Void
   {
     var jsonPath:String;
