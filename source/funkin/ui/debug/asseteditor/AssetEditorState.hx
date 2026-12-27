@@ -343,6 +343,8 @@ class AssetEditorState extends UIState
   // Objects
   var objectLayer:FlxTypedGroup<FlxSprite>;
   var placedObjects:Array<AssetEditorObject> = [];
+
+  var createdNoteStyles:Map<String, AssetEditorObject> = [];
   var removedObjects:Array<AssetEditorObject> = [];
   var nextObjectZIndex:Int = 0;
 
