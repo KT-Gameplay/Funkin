@@ -7,6 +7,11 @@ import funkin.data.notestyle.NoteStyleData.NoteStyleAssetData;
 import funkin.data.notestyle.NoteStyleData.NoteStyleAssetsData;
 import funkin.ui.debug.asseteditor.AssetEditorState;
 import funkin.ui.debug.asseteditor.AssetEditorObject;
+import funkin.data.notestyle.NoteStyleRegistry;
+import funkin.play.notes.notestyle.NoteStyle;
+import funkin.play.notes.Strumline;
+import flixel.group.FlxSpriteGroup;
+import funkin.ui.debug.asseteditor.commands.PlaceObjectCommand;
 
 /**
  * Handles the data of notestyles in the Asset Editor.
@@ -14,6 +19,67 @@ import funkin.ui.debug.asseteditor.AssetEditorObject;
 @:access(funkin.ui.debug.asseteditor.AssetEditorState)
 class AssetEditorNoteStyleDataHandler
 {
+  /** Open an existing style as an independent editable copy. */
+  public static function selectNoteStyle(state:AssetEditorState, id:String):Void
+  {
+    var object = getNoteStyleObject(state, id);
+    if (object == null)
+    {
+      var style = NoteStyleRegistry.instance.fetchEntry(id);
+      if (style == null) return;
+      var data:NoteStyleData = haxe.Json.parse(haxe.Json.stringify(style._data));
+      object = makePreview(id, data);
+      state.addObject(object);
+    }
+    state.setSelection([object]);
+  }
+
+  static function makePreview(id:String, data:NoteStyleData):AssetEditorObject
+  {
+    var group = new FlxSpriteGroup(0, 0);
+    var object = new AssetEditorObject(NOTESTYLE, id, group, data);
+    rebuildPreview(object);
+    return object;
+  }
+
+  /** Recreate the runtime style and strumline so cached frames cannot go stale. */
+  public static function rebuildPreview(object:AssetEditorObject):Void
+  {
+    if (object.noteStyleData == null) return;
+    var group:FlxSpriteGroup = cast object.sprite;
+    var style = new NoteStyle(object.id, null, object.noteStyleData);
+    var line = new AssetEditorNoteStylePreview(style);
+    for (member in group.members.copy())
+    {
+      if (member == null) continue;
+      group.remove(member, true);
+      member.destroy();
+    }
+    group.add(line);
+  }
+
+  public static function createNoteStyle(state:AssetEditorState, id:String, data:NoteStyleData):Void
+  {
+    var object = makePreview(id, data);
+    state.addObject(object);
+    state.createdNoteStyles.set(id, object);
+    state.setSelection([object]);
+  }
+
+  public static function removeCreatedNoteStyle(state:AssetEditorState, id:String):Void
+  {
+    var object = state.createdNoteStyles.get(id);
+    if (object == null) return;
+    state.setSelection(state.selectedObjects.filter(item -> item != object));
+    state.removeObject(object);
+    state.createdNoteStyles.remove(id);
+  }
+
+  public static function makeNoteStyleData(name:String, author:String, fallback:Null<String>):NoteStyleData
+  {
+    return {version: Std.string(NoteStyleRegistry.NOTE_STYLE_DATA_VERSION), name: name, author: author, fallback: fallback, assets: {}};
+  }
+
   public static function newAnimation(?prefix:String):UnnamedAnimationData
   {
     return {
@@ -153,6 +219,19 @@ class AssetEditorNoteStyleDataHandler
     {
       Reflect.setField(data, field, Reflect.field(restored, field));
     }
+    var object = getNoteStyleObject(state, noteStyleId);
+    if (object != null) rebuildPreview(object);
   }
+}
+
+// A strumline preview without a running song or PlayState.
+private class AssetEditorNoteStylePreview extends Strumline
+{
+  public function new(style:NoteStyle)
+  {
+    super(style, true);
+  }
+
+  override public function updateNotes():Void {}
 }
 #end
