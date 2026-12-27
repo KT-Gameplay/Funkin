@@ -11,6 +11,10 @@ import funkin.data.notestyle.NoteStyleRegistry;
 import funkin.play.notes.notestyle.NoteStyle;
 import funkin.play.notes.Strumline;
 import flixel.group.FlxSpriteGroup;
+import flixel.FlxG;
+import funkin.ui.FullScreenScaleMode;
+import funkin.Preferences;
+import funkin.util.Constants;
 import funkin.ui.debug.asseteditor.commands.PlaceObjectCommand;
 
 /**
@@ -49,6 +53,9 @@ class AssetEditorNoteStyleDataHandler
     var group:FlxSpriteGroup = cast object.sprite;
     var style = new NoteStyle(object.id, null, object.noteStyleData);
     var line = new AssetEditorNoteStylePreview(style);
+    final cutoutSize = FullScreenScaleMode.gameCutoutSize.x / 2.5;
+    line.x = (FlxG.width / 2 + Constants.STRUMLINE_X_OFFSET) + (cutoutSize / 2.0) + style.getStrumlineOffsets()[0];
+    line.y = Preferences.downscroll ? FlxG.height - line.height - Constants.STRUMLINE_Y_OFFSET - style.getStrumlineOffsets()[1] : Constants.STRUMLINE_Y_OFFSET + style.getStrumlineOffsets()[1];
     for (member in group.members.copy())
     {
       if (member == null) continue;
