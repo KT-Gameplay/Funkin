@@ -51,7 +51,8 @@ class AssetEditorNoteStyleDataHandler
   {
     if (object.noteStyleData == null) return;
     var group:FlxSpriteGroup = cast object.sprite;
-    var style = new NoteStyle(object.id, null, object.noteStyleData);
+    var style = new NoteStyle(object.id, null);
+    style._data = object.noteStyleData;
     var line = new AssetEditorNoteStylePreview(style);
     final cutoutSize = FullScreenScaleMode.gameCutoutSize.x / 2.5;
     line.x = (FlxG.width / 2 + Constants.STRUMLINE_X_OFFSET) + (cutoutSize / 2.0) + style.getStrumlineOffsets()[0];
