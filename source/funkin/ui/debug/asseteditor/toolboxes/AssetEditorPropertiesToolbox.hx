@@ -1522,13 +1522,10 @@ class AssetEditorPropertiesToolbox extends AssetEditorBaseToolbox
 
     var group:FlxSpriteGroup = cast object.sprite;
     var line:Null<FlxSprite> = null;
+    // The reference Strumline is first; the editable Strumline is last.
     for (member in group.members)
     {
-      if (member != null)
-      {
-        line = member;
-        break;
-      }
+      if (member != null) line = member;
     }
     if (line == null || !line.visible || !line.exists) return true;
 
