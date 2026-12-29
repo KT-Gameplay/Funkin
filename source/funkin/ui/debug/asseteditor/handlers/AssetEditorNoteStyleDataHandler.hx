@@ -46,7 +46,6 @@ class AssetEditorNoteStyleDataHandler
     return object;
   }
 
-  /** Recreate the runtime style and strumline so cached frames cannot go stale. */
   public static function rebuildPreview(object:AssetEditorObject):Void
   {
     if (object.noteStyleData == null) return;
@@ -55,8 +54,19 @@ class AssetEditorNoteStyleDataHandler
     style._data = object.noteStyleData;
     var line = new AssetEditorNoteStylePreview(style);
     final cutoutSize = FullScreenScaleMode.gameCutoutSize.x / 2.5;
-    line.x = (FlxG.width / 2 + Constants.STRUMLINE_X_OFFSET) + (cutoutSize / 2.0) + style.getStrumlineOffsets()[0];
-    line.y = Preferences.downscroll ? FlxG.height - line.height - Constants.STRUMLINE_Y_OFFSET - style.getStrumlineOffsets()[1] : Constants.STRUMLINE_Y_OFFSET + style.getStrumlineOffsets()[1];
+    final offsets = style.getStrumlineOffsets();
+
+    final baseX = (FlxG.width / 2 + Constants.STRUMLINE_X_OFFSET) - (cutoutSize / 2.0);
+    final baseY = Preferences.downscroll
+      ? FlxG.height - line.height - Constants.STRUMLINE_Y_OFFSET
+      : Constants.STRUMLINE_Y_OFFSET;
+
+    line.x = baseX + offsets[0];
+    line.y = baseY + offsets[1];
+
+    final strumlineScale = style.getStrumlineScale();
+    line.scale.set(strumlineScale, strumlineScale);
+    line.setNoteSpacing(1);
     for (member in group.members.copy())
     {
       if (member == null) continue;
@@ -232,7 +242,6 @@ class AssetEditorNoteStyleDataHandler
   }
 }
 
-// A strumline preview without a running song or PlayState.
 private class AssetEditorNoteStylePreview extends Strumline
 {
   public function new(style:NoteStyle)
