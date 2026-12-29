@@ -2,6 +2,8 @@ package funkin.ui.debug.asseteditor.toolboxes;
 
 #if FEATURE_ASSET_EDITOR
 import flixel.FlxSprite;
+import flixel.FlxG;
+import flixel.group.FlxSpriteGroup;
 import flixel.input.keyboard.FlxKey;
 import flixel.math.FlxMath;
 import flixel.math.FlxPoint;
@@ -1397,6 +1399,17 @@ class AssetEditorPropertiesToolbox extends AssetEditorBaseToolbox
     });
   }
 
+  // NoteStyle strumline dragging is kept separate from character animation dragging.
+  var noteStyleDragStart:Null<FlxPoint> = null;
+  var noteStyleDragScreenStart:FlxPoint = FlxPoint.get();
+  var noteStyleDragObject:Null<AssetEditorObject> = null;
+  var noteStyleDragLine:Null<FlxSprite> = null;
+  var noteStyleDragBefore:Null<NoteStyleData> = null;
+  var noteStyleDragStartOffsets:Array<Float> = [0, 0];
+  var noteStyleDragStartLineX:Float = 0;
+  var noteStyleDragStartLineY:Float = 0;
+  var noteStyleDragMoved:Bool = false;
+
   var offsetDragStart:Null<FlxPoint> = null;
   var offsetDragStartOffsets:Array<Float> = [0, 0];
   var offsetDragCharacter:Null<BaseCharacter> = null;
@@ -1429,6 +1442,9 @@ class AssetEditorPropertiesToolbox extends AssetEditorBaseToolbox
    */
   public function handleOffsetDrag():Void
   {
+    // NoteStyle dragging takes priority when a NoteStyle is selected.
+    if (handleNoteStyleOffsetDrag()) return;
+
     if (offsetDragStart != null)
     {
       if (FlxG.mouse.pressed && isAnimationTabActive()) updateOffsetDrag();
@@ -1465,6 +1481,128 @@ class AssetEditorPropertiesToolbox extends AssetEditorBaseToolbox
     offsetDragAnimName = currentAnimName;
     assetEditorState.isDraggingOffset = true;
     Screen.instance.setCursor('grabbing');
+  }
+
+  /**
+   * Drag the selected NoteStyle's preview strumline to edit its offsets.
+   * Returns true while a NoteStyle is selected or a NoteStyle drag is active,
+   * preventing the character-offset handler from also processing the mouse.
+   */
+  function handleNoteStyleOffsetDrag():Bool
+  {
+    if (noteStyleDragStart != null)
+    {
+      if (FlxG.mouse.pressed) updateNoteStyleOffsetDrag();
+      else endNoteStyleOffsetDrag();
+      return true;
+    }
+
+    var object:Null<AssetEditorObject> = assetEditorState.getSelectedObject();
+    if (object == null || object.category != NOTESTYLE || object.noteStyleData == null) return false;
+
+    if (!FlxG.mouse.justPressed || assetEditorState.gameCameraShown || assetEditorState.isDoubleClick) return true;
+    if (FlxG.keys.pressed.SHIFT || InputUtil.pressedControlOrCommand()) return true;
+    if (assetEditorState.placingCharacterId != null || assetEditorState.isModalDialogOpen) return true;
+    if (assetEditorState.isCursorOverHaxeUI || !assetEditorState.isCursorInViewport()) return true;
+
+    var group:FlxSpriteGroup = cast object.sprite;
+    var line:Null<FlxSprite> = null;
+    for (member in group.members)
+    {
+      if (member != null)
+      {
+        line = member;
+        break;
+      }
+    }
+    if (line == null || !line.visible || !line.exists) return true;
+
+    var mouse:FlxPoint = FlxG.mouse.getWorldPosition(assetEditorState.camView);
+    var hit:Bool = mouse.x >= line.x && mouse.x <= line.x + line.width
+      && mouse.y >= line.y && mouse.y <= line.y + line.height;
+    if (!hit)
+    {
+      mouse.put();
+      return true;
+    }
+
+    var effective:Dynamic = getEffectiveNoteStyleAsset(object.noteStyleData, 'noteStrumline');
+    noteStyleDragStartOffsets = [noteStyleAssetOffset(effective, 0), noteStyleAssetOffset(effective, 1)];
+    noteStyleDragBefore = cast haxe.Json.parse(haxe.Json.stringify(object.noteStyleData));
+    noteStyleDragObject = object;
+    noteStyleDragLine = line;
+    noteStyleDragStartLineX = line.x;
+    noteStyleDragStartLineY = line.y;
+    noteStyleDragStart = mouse;
+    noteStyleDragScreenStart.set(FlxG.mouse.gameX, FlxG.mouse.gameY);
+    noteStyleDragMoved = false;
+    assetEditorState.isDraggingOffset = true;
+    Screen.instance.setCursor('grabbing');
+    return true;
+  }
+
+  function updateNoteStyleOffsetDrag():Void
+  {
+    var start:Null<FlxPoint> = noteStyleDragStart;
+    var object:Null<AssetEditorObject> = noteStyleDragObject;
+    var line:Null<FlxSprite> = noteStyleDragLine;
+    if (start == null || object == null || line == null || object.noteStyleData == null)
+    {
+      endNoteStyleOffsetDrag();
+      return;
+    }
+
+    if (!noteStyleDragMoved)
+    {
+      var dxScreen:Float = FlxG.mouse.gameX - noteStyleDragScreenStart.x;
+      var dyScreen:Float = FlxG.mouse.gameY - noteStyleDragScreenStart.y;
+      if (dxScreen * dxScreen + dyScreen * dyScreen < OFFSET_DRAG_THRESHOLD * OFFSET_DRAG_THRESHOLD) return;
+      noteStyleDragMoved = true;
+    }
+
+    var mouse:FlxPoint = FlxG.mouse.getWorldPosition(assetEditorState.camView);
+    var dx:Float = mouse.x - start.x;
+    var dy:Float = mouse.y - start.y;
+    mouse.put();
+
+    var newX:Float = Math.round(noteStyleDragStartOffsets[0] + dx);
+    var newY:Float = Math.round(noteStyleDragStartOffsets[1] + dy);
+    var asset:Dynamic = getOrCreateLocalNoteStyleAsset(object.noteStyleData, 'noteStrumline');
+    Reflect.setField(asset, 'offsets', [newX, newY]);
+
+    // Move the live preview relative to the position at the start of the drag.
+    line.x = noteStyleDragStartLineX + dx;
+    line.y = noteStyleDragStartLineY + dy;
+
+    refreshing = true;
+    noteStyleOffsetX.pos = newX;
+    noteStyleOffsetY.pos = newY;
+    noteStyleJson.text = haxe.Json.stringify(object.noteStyleData, null, '  ');
+    refreshing = false;
+  }
+
+  function endNoteStyleOffsetDrag():Void
+  {
+    if (noteStyleDragStart != null) noteStyleDragStart.put();
+    var draggedObject:Null<AssetEditorObject> = noteStyleDragObject;
+    noteStyleDragStart = null;
+    noteStyleDragObject = null;
+    noteStyleDragLine = null;
+    assetEditorState.isDraggingOffset = false;
+    Screen.instance.setCursor('default');
+
+    var before:Null<NoteStyleData> = noteStyleDragBefore;
+    if (before != null && draggedObject != null && draggedObject.noteStyleData != null && noteStyleDragMoved)
+    {
+        var after:NoteStyleData = cast haxe.Json.parse(haxe.Json.stringify(draggedObject.noteStyleData));
+        assetEditorState.performCommand(new EditNoteStyleDataCommand(
+          draggedObject.id, before, after, 'Drag NoteStyle Strumline Offsets', 'notestyle-offset-noteStrumline'
+        ));
+        noteStyleStatus.text = 'Strumline offset updated';
+        refreshNoteStyleOffsetControls();
+    }
+    noteStyleDragBefore = null;
+    noteStyleDragMoved = false;
   }
 
   function updateOffsetDrag():Void
