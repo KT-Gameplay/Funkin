@@ -50,10 +50,37 @@ class AssetEditorNoteStyleDataHandler
   {
     if (object.noteStyleData == null) return;
     var group:FlxSpriteGroup = cast object.sprite;
+    // Build the reference line from an independent copy of the default
+    // NoteStyle data. This keeps the registry entry untouched.
+    final cutoutSize = FullScreenScaleMode.gameCutoutSize.x / 2.5;
+    var referenceEntry = NoteStyleRegistry.instance.fetchDefault();
+    var referenceLine:Null<AssetEditorNoteStylePreview> = null;
+
+    if (referenceEntry != null && object.id != 'funkin')
+    {
+      var referenceData:NoteStyleData = haxe.Json.parse(haxe.Json.stringify(referenceEntry._data));
+      var referenceStyle = new NoteStyle('funkin', null);
+      referenceStyle._data = referenceData;
+      referenceLine = new AssetEditorNoteStylePreview(referenceStyle);
+
+      final referenceOffsets = referenceStyle.getStrumlineOffsets();
+      final referenceBaseY = Preferences.downscroll
+        ? FlxG.height - referenceLine.height - Constants.STRUMLINE_Y_OFFSET
+        : Constants.STRUMLINE_Y_OFFSET;
+
+      referenceLine.x = (FlxG.width / 2 + Constants.STRUMLINE_X_OFFSET) - (cutoutSize / 2.0)
+        + referenceOffsets[0];
+      referenceLine.y = Preferences.downscroll
+      ? FlxG.height - line.height - Constants.STRUMLINE_Y_OFFSET
+      : Constants.STRUMLINE_Y_OFFSET;
+      referenceLine.scale.set(referenceStyle.getStrumlineScale(), referenceStyle.getStrumlineScale());
+      referenceLine.setNoteSpacing(1);
+      referenceLine.alpha = 0.6;
+    }
+
     var style = new NoteStyle(object.id, null);
     style._data = object.noteStyleData;
     var line = new AssetEditorNoteStylePreview(style);
-    final cutoutSize = FullScreenScaleMode.gameCutoutSize.x / 2.5;
     final offsets = style.getStrumlineOffsets();
 
     final baseX = (FlxG.width / 2 + Constants.STRUMLINE_X_OFFSET) - (cutoutSize / 2.0);
@@ -67,12 +94,18 @@ class AssetEditorNoteStyleDataHandler
     final strumlineScale = style.getStrumlineScale();
     line.scale.set(strumlineScale, strumlineScale);
     line.setNoteSpacing(1);
+    line.alpha = 1.0;
+
     for (member in group.members.copy())
     {
       if (member == null) continue;
       group.remove(member, true);
       member.destroy();
     }
+
+    // Add the reference first so the editable NoteStyle is drawn over it.
+    if (referenceLine != null)
+      group.add(referenceLine);
     group.add(line);
   }
 
