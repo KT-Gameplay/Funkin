@@ -29,7 +29,9 @@ class AssetEditorObject
 
   public var noteStyleData:Null<NoteStyleData> = null;
 
-  /** Whether the default NoteStyle reference Strumline is visible. */
+  /** 
+   * Whether the default NoteStyle reference Strumline is visible.
+   */
   public var noteStyleReferenceVisible:Bool = true;
 
   /**
