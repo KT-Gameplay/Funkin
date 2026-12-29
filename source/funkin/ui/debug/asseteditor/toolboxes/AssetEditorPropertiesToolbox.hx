@@ -8,6 +8,7 @@ import flixel.math.FlxPoint;
 import flixel.util.FlxColor;
 import funkin.data.animation.AnimationData;
 import funkin.data.notestyle.NoteStyleData;
+import funkin.data.notestyle.NoteStyleRegistry;
 import funkin.ui.debug.asseteditor.commands.EditNoteStyleDataCommand;
 import haxe.ui.components.TextArea;
 import funkin.data.character.CharacterData;
@@ -183,6 +184,14 @@ class AssetEditorPropertiesToolbox extends AssetEditorBaseToolbox
   var noteStylePanel:VBox;
   var noteStyleJson:TextArea;
   var noteStyleStatus:Label;
+  var noteStyleOffsetType:DropDown;
+  var noteStyleOffsetX:NumberStepper;
+  var noteStyleOffsetY:NumberStepper;
+  var noteStyleScale:NumberStepper;
+  var noteStyleEnabled:CheckBox;
+  var noteStyleAlpha:NumberStepper;
+  var noteStyleBlend:DropDown;
+  var noteStyleSplashSettings:VBox;
 
   function bindNoteStylePanel():Void
   {
@@ -192,6 +201,82 @@ class AssetEditorPropertiesToolbox extends AssetEditorBaseToolbox
     var title = new Label();
     title.text = 'Note Style Data';
     noteStylePanel.addComponent(title);
+
+    // Offset editor, following the controls from the original NoteStyle mod.
+    noteStyleOffsetType = new DropDown();
+    noteStyleOffsetType.percentWidth = 100;
+    noteStyleOffsetType.dataSource.add({text: 'Strumline', id: 'noteStrumline'});
+    noteStyleOffsetType.dataSource.add({text: 'Note Splash', id: 'noteSplash'});
+    noteStyleOffsetType.dataSource.add({text: 'Hold Cover', id: 'holdNoteCover'});
+    noteStyleOffsetType.selectedIndex = 0;
+    noteStylePanel.addComponent(new Label('Offset Type'));
+    noteStylePanel.addComponent(noteStyleOffsetType);
+
+    var offsetRow = new HBox();
+    offsetRow.percentWidth = 100;
+
+    var offsetXColumn = new VBox();
+    offsetXColumn.percentWidth = 50;
+    offsetXColumn.addComponent(new Label('Offset X'));
+    noteStyleOffsetX = new NumberStepper();
+    noteStyleOffsetX.percentWidth = 100;
+    noteStyleOffsetX.step = 1;
+    offsetXColumn.addComponent(noteStyleOffsetX);
+
+    var offsetYColumn = new VBox();
+    offsetYColumn.percentWidth = 50;
+    offsetYColumn.addComponent(new Label('Offset Y'));
+    noteStyleOffsetY = new NumberStepper();
+    noteStyleOffsetY.percentWidth = 100;
+    noteStyleOffsetY.step = 1;
+    offsetYColumn.addComponent(noteStyleOffsetY);
+
+    offsetRow.addComponent(offsetXColumn);
+    offsetRow.addComponent(offsetYColumn);
+    noteStylePanel.addComponent(offsetRow);
+
+    noteStylePanel.addComponent(new Label('Scale'));
+    noteStyleScale = new NumberStepper();
+    noteStyleScale.percentWidth = 100;
+    noteStyleScale.pos = 1;
+    noteStyleScale.step = 0.1;
+    noteStylePanel.addComponent(noteStyleScale);
+
+    noteStyleEnabled = new CheckBox();
+    noteStyleEnabled.text = 'Enabled';
+    noteStylePanel.addComponent(noteStyleEnabled);
+
+    noteStyleSplashSettings = new VBox();
+    noteStyleSplashSettings.percentWidth = 100;
+    noteStyleSplashSettings.addComponent(new Label('Alpha'));
+    noteStyleAlpha = new NumberStepper();
+    noteStyleAlpha.percentWidth = 100;
+    noteStyleAlpha.pos = 1;
+    noteStyleAlpha.step = 0.1;
+    noteStyleSplashSettings.addComponent(noteStyleAlpha);
+    noteStyleSplashSettings.addComponent(new Label('Blend Mode'));
+    noteStyleBlend = new DropDown();
+    noteStyleBlend.percentWidth = 100;
+    for (blend in [
+      'NONE', 'ADD', 'DARKEN', 'DIFFERENCE', 'HARDLIGHT', 'INVERT',
+      'LIGHTEN', 'MULTIPLY', 'OVERLAY', 'SCREEN', 'SUBTRACT',
+      'COLORDODGE', 'COLORBURN', 'SOFTLIGHT', 'EXCLUSION', 'HUE',
+      'SATURATION', 'COLOR', 'LUMINOSITY'
+    ])
+    {
+      noteStyleBlend.dataSource.add({text: blend});
+    }
+    noteStyleSplashSettings.addComponent(noteStyleBlend);
+    noteStylePanel.addComponent(noteStyleSplashSettings);
+
+    noteStyleOffsetType.onChange = _ -> refreshNoteStyleOffsetControls();
+    noteStyleOffsetX.onChange = _ -> applyNoteStyleOffsetControls();
+    noteStyleOffsetY.onChange = _ -> applyNoteStyleOffsetControls();
+    noteStyleScale.onChange = _ -> applyNoteStyleOffsetControls();
+    noteStyleEnabled.onChange = _ -> applyNoteStyleOffsetControls();
+    noteStyleAlpha.onChange = _ -> applyNoteStyleOffsetControls();
+    noteStyleBlend.onChange = _ -> applyNoteStyleOffsetControls();
+
     noteStyleJson = new TextArea();
     noteStyleJson.percentWidth = 100;
     noteStyleJson.height = 360;
@@ -203,6 +288,164 @@ class AssetEditorPropertiesToolbox extends AssetEditorBaseToolbox
     noteStyleStatus = new Label();
     noteStylePanel.addComponent(noteStyleStatus);
     propertiesEmptyLabel.parentComponent.addComponent(noteStylePanel);
+  }
+
+  /**
+   * Get an asset from this NoteStyle or one of its fallback styles.
+   * This mirrors NoteStyle's fallback lookup without changing the source data.
+   */
+  function getEffectiveNoteStyleAsset(data:NoteStyleData, key:String):Dynamic
+  {
+    var asset:Dynamic = Reflect.field(data.assets, key);
+    if (asset != null) return asset;
+
+    var fallbackId:Null<String> = data.fallback;
+    while (fallbackId != null)
+    {
+      var fallback = NoteStyleRegistry.instance.fetchEntry(fallbackId);
+      if (fallback == null) break;
+
+      asset = Reflect.field(fallback._data.assets, key);
+      if (asset != null) return asset;
+      fallbackId = fallback._data.fallback;
+    }
+    return null;
+  }
+
+  function noteStyleAssetNumber(asset:Dynamic, field:String, defaultValue:Float):Float
+  {
+    if (asset == null) return defaultValue;
+    var value:Dynamic = Reflect.field(asset, field);
+    return value == null ? defaultValue : value;
+  }
+
+  function noteStyleAssetOffset(asset:Dynamic, index:Int):Float
+  {
+    if (asset == null) return 0;
+    var offsets:Dynamic = Reflect.field(asset, 'offsets');
+    if (offsets == null || offsets.length <= index) return 0;
+    return offsets[index];
+  }
+
+  function noteStyleAssetDataValue(asset:Dynamic, field:String, defaultValue:Dynamic):Dynamic
+  {
+    if (asset == null) return defaultValue;
+    var data:Dynamic = Reflect.field(asset, 'data');
+    if (data == null) return defaultValue;
+    var value:Dynamic = Reflect.field(data, field);
+    return value == null ? defaultValue : value;
+  }
+
+  /** Create a local copy of an inherited asset before editing it. */
+  function getOrCreateLocalNoteStyleAsset(data:NoteStyleData, key:String):Dynamic
+  {
+    var asset:Dynamic = Reflect.field(data.assets, key);
+    if (asset != null) return asset;
+
+    var inherited:Dynamic = getEffectiveNoteStyleAsset(data, key);
+    if (inherited != null)
+      asset = haxe.Json.parse(haxe.Json.stringify(inherited));
+    else
+      asset = {assetPath: null, scale: 1.0, offsets: [0.0, 0.0], alpha: 1.0, data: {}};
+
+    Reflect.setField(data.assets, key, asset);
+    return asset;
+  }
+
+  function refreshNoteStyleOffsetControls():Void
+  {
+    var object = assetEditorState.getSelectedObject();
+    if (object == null || object.category != NOTESTYLE || object.noteStyleData == null) return;
+
+    var selectedItem = noteStyleOffsetType.selectedItem;
+    if (selectedItem == null) return;
+    var key:String = selectedItem.id;
+    var asset:Dynamic = getEffectiveNoteStyleAsset(object.noteStyleData, key);
+
+    refreshing = true;
+    noteStyleOffsetX.pos = noteStyleAssetOffset(asset, 0);
+    noteStyleOffsetY.pos = noteStyleAssetOffset(asset, 1);
+    noteStyleScale.pos = noteStyleAssetNumber(asset, 'scale', 1.0);
+
+    noteStyleEnabled.hidden = key == 'noteStrumline';
+    noteStyleSplashSettings.hidden = key != 'noteSplash';
+
+    if (key == 'noteSplash')
+    {
+      noteStyleEnabled.selected = noteStyleAssetDataValue(asset, 'enabled', false);
+      noteStyleAlpha.pos = noteStyleAssetNumber(asset, 'alpha', 1.0);
+      var blend:String = noteStyleAssetDataValue(asset, 'blendMode', 'normal');
+      var blendIndex:Int = 0;
+      for (i in 0...noteStyleBlend.dataSource.size)
+      {
+        var item = noteStyleBlend.dataSource.get(i);
+        if (item.text.toLowerCase() == blend.toLowerCase())
+        {
+          blendIndex = i;
+          break;
+        }
+      }
+      noteStyleBlend.selectedIndex = blendIndex;
+    }
+    else if (key == 'holdNoteCover')
+    {
+      noteStyleEnabled.selected = noteStyleAssetDataValue(asset, 'enabled', false);
+    }
+    refreshing = false;
+  }
+
+  function applyNoteStyleOffsetControls():Void
+  {
+    if (refreshing) return;
+
+    var object = assetEditorState.getSelectedObject();
+    if (object == null || object.category != NOTESTYLE || object.noteStyleData == null) return;
+    var selectedItem = noteStyleOffsetType.selectedItem;
+    if (selectedItem == null) return;
+
+    var key:String = selectedItem.id;
+    var before:NoteStyleData = object.noteStyleData;
+    var after:NoteStyleData = cast haxe.Json.parse(haxe.Json.stringify(before));
+    var asset:Dynamic = getOrCreateLocalNoteStyleAsset(after, key);
+
+    Reflect.setField(asset, 'offsets', [noteStyleOffsetX.pos, noteStyleOffsetY.pos]);
+    Reflect.setField(asset, 'scale', noteStyleScale.pos);
+
+    if (key == 'noteSplash')
+    {
+      var assetData:Dynamic = Reflect.field(asset, 'data');
+      if (assetData == null)
+      {
+        assetData = {};
+        Reflect.setField(asset, 'data', assetData);
+      }
+      Reflect.setField(asset, 'alpha', noteStyleAlpha.pos);
+      var blend:String = noteStyleBlend.selectedItem == null ? 'normal' : noteStyleBlend.selectedItem.text.toLowerCase();
+      Reflect.setField(assetData, 'enabled', noteStyleEnabled.selected);
+      Reflect.setField(assetData, 'blendMode', blend == 'none' ? 'normal' : blend);
+    }
+    else if (key == 'holdNoteCover')
+    {
+      var assetData:Dynamic = Reflect.field(asset, 'data');
+      if (assetData == null)
+      {
+        assetData = {};
+        Reflect.setField(asset, 'data', assetData);
+      }
+      Reflect.setField(assetData, 'enabled', noteStyleEnabled.selected);
+    }
+
+    assetEditorState.performCommand(new EditNoteStyleDataCommand(
+      object.id,
+      before,
+      after,
+      'Edit Note Style Offsets',
+      'notestyle-offset-' + key
+    ));
+
+    noteStyleJson.text = haxe.Json.stringify(object.noteStyleData, null, '  ');
+    noteStyleStatus.text = 'Offset updated';
+    refreshNoteStyleOffsetControls();
   }
 
   function applyNoteStyleJson():Void
@@ -1360,6 +1603,7 @@ class AssetEditorPropertiesToolbox extends AssetEditorBaseToolbox
     {
       noteStyleJson.text = haxe.Json.stringify(selected.noteStyleData, null, '  ');
       noteStyleStatus.text = '';
+      refreshNoteStyleOffsetControls();
     }
     var isStage:Bool = selected?.category == STAGE;
     propertiesStageBox.hidden = !isStage;
