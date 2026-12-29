@@ -8,16 +8,6 @@ import flixel.math.FlxPoint;
 
 /**
  * Mouse-drag support for the Asset Editor's NoteStyle Strumline preview.
- *
- * Call update() from AssetEditorState.update(), after the normal editor update.
- *
- * The supplied callbacks should:
- * - onDrag: update the X/Y controls without committing an undo command.
- * - onDragEnd: commit the final offsets through EditNoteStyleDataCommand.
- *
- * The line's coordinates and base coordinates must be in the same coordinate
- * space (normally the NoteStyle preview group's local/world space when the
- * preview group has no transform).
  */
 class AssetEditorNoteStyleDragHandler
 {
@@ -39,15 +29,7 @@ class AssetEditorNoteStyleDragHandler
    * @param onDrag Called while dragging with the current relative X/Y offsets.
    * @param onDragEnd Called once after release with the final relative offsets.
    */
-  public static function update(
-    line:Null<FlxSpriteGroup>,
-    camera:FlxCamera,
-    baseX:Float,
-    baseY:Float,
-    enabled:Bool,
-    ?onDrag:Float->Float->Void,
-    ?onDragEnd:Float->Float->Void
-  ):Void
+  public static function update(line:Null<FlxSpriteGroup>, camera:FlxCamera, baseX:Float, baseY:Float, enabled:Bool, ?onDrag:Float->Float->Void, ?onDragEnd:Float->Float->Void):Void
   {
     if (!enabled || line == null || camera == null)
     {
