@@ -24,6 +24,7 @@ import funkin.play.stage.Stage;
 import funkin.play.stage.StageProp;
 import funkin.ui.debug.asseteditor.AssetEditorCharacterTexture;
 import funkin.ui.debug.asseteditor.AssetEditorObject;
+import funkin.ui.debug.asseteditor.handlers.AssetEditorNoteStyleDataHandler;
 import funkin.ui.debug.asseteditor.commands.CreateVariationCommand;
 import funkin.ui.debug.asseteditor.commands.EditCharacterDataCommand;
 import funkin.ui.debug.asseteditor.commands.EditStageDataCommand;
@@ -194,6 +195,7 @@ class AssetEditorPropertiesToolbox extends AssetEditorBaseToolbox
   var noteStyleAlpha:NumberStepper;
   var noteStyleBlend:DropDown;
   var noteStyleSplashSettings:VBox;
+  var noteStyleReferenceVisible:CheckBox;
 
   function bindNoteStylePanel():Void
   {
@@ -203,6 +205,17 @@ class AssetEditorPropertiesToolbox extends AssetEditorBaseToolbox
     var title = new Label();
     title.text = 'Note Style Data';
     noteStylePanel.addComponent(title);
+
+    noteStyleReferenceVisible = new CheckBox();
+    noteStyleReferenceVisible.text = 'Show Reference Strumline';
+    noteStyleReferenceVisible.selected = true;
+    noteStyleReferenceVisible.onChange = _ ->
+    {
+      var object = assetEditorState.getSelectedObject();
+      if (object != null && object.category == NOTESTYLE)
+        AssetEditorNoteStyleDataHandler.setReferenceVisible(object, noteStyleReferenceVisible.selected);
+    };
+    noteStylePanel.addComponent(noteStyleReferenceVisible);
 
     // Offset editor, following the controls from the original NoteStyle mod.
     noteStyleOffsetType = new DropDown();
@@ -365,6 +378,8 @@ class AssetEditorPropertiesToolbox extends AssetEditorBaseToolbox
     var asset:Dynamic = getEffectiveNoteStyleAsset(object.noteStyleData, key);
 
     refreshing = true;
+    noteStyleReferenceVisible.hidden = object.id == 'funkin';
+    noteStyleReferenceVisible.selected = object.noteStyleReferenceVisible;
     noteStyleOffsetX.pos = noteStyleAssetOffset(asset, 0);
     noteStyleOffsetY.pos = noteStyleAssetOffset(asset, 1);
     noteStyleScale.pos = noteStyleAssetNumber(asset, 'scale', 1.0);
@@ -1507,13 +1522,13 @@ class AssetEditorPropertiesToolbox extends AssetEditorBaseToolbox
 
     var group:FlxSpriteGroup = cast object.sprite;
     var line:Null<FlxSprite> = null;
-
-    // The reference Strumline is inserted first; the editable Strumline is
-    // the last member in the preview group.
     for (member in group.members)
     {
       if (member != null)
+      {
         line = member;
+        break;
+      }
     }
     if (line == null || !line.visible || !line.exists) return true;
 
