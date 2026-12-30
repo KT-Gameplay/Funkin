@@ -1727,6 +1727,14 @@ class AssetEditorState extends UIState
   }
 
   /**
+   * Create the initial data for a new Note Style.
+   */
+  public function makeNoteStyleData(name:String, author:String, fallback:Null<String>):funkin.data.notestyle.NoteStyleData
+  {
+    return AssetEditorNoteStyleDataHandler.makeNoteStyleData(name, author, fallback);
+  }
+
+  /**
    * Browse for a Note Style archive or standalone Note Style JSON file.
    */
   @:bind(menubarItemOpenNoteStyle, MouseEvent.CLICK)
