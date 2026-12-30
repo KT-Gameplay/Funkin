@@ -69,7 +69,7 @@ class AssetEditorNoteStyleDataHandler
       {
         var referenceData:NoteStyleData = haxe.Json.parse(haxe.Json.stringify(referenceEntry._data));
         var referenceStyle = new NoteStyle('funkin', null);
-        referenceStyle._data = referenceData;
+        Reflect.setField(referenceStyle, "_data", referenceData);
         var referenceLine = new AssetEditorNoteStylePreview(referenceStyle);
         var referenceOffsets = referenceStyle.getStrumlineOffsets();
         var referenceBaseY = Preferences.downscroll
@@ -90,7 +90,7 @@ class AssetEditorNoteStyleDataHandler
 
     // The editable Strumline is always added last and remains fully opaque.
     var style = new NoteStyle(object.id, null);
-    style._data = object.noteStyleData;
+    Reflect.setField(style, "_data", object.noteStyleData);
     var line = new AssetEditorNoteStylePreview(style);
     var offsets = style.getStrumlineOffsets();
     var baseX = (FlxG.width / 2 + Constants.STRUMLINE_X_OFFSET) - (cutoutSize / 2.0);
