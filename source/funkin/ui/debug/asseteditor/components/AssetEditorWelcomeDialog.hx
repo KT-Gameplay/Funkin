@@ -90,7 +90,7 @@ class AssetEditorWelcomeDialog extends Dialog
     welcomeOpenNoteStyle.onClick = function(_)
     {
       hideDialog(DialogButton.CANCEL);
-      assetEditorState.openNoteStyleFile();
+      assetEditorState.openNoteStyleFile(null);
     };
     welcomeStartEmpty.onClick = _ -> hideDialog(DialogButton.CANCEL);
 
