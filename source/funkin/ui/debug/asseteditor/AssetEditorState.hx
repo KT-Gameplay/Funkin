@@ -1711,6 +1711,7 @@ class AssetEditorState extends UIState
    * Open the dialog for creating a Note Style.
    * The ID is checked against both registry entries and styles created in this session.
    */
+  @:bind(menubarItemNewNoteStyle, MouseEvent.CLICK)
   public function onNewNoteStyle(_):Void
   {
     if (newNoteStyleDialog != null || criticalFailure) return;
@@ -1728,7 +1729,8 @@ class AssetEditorState extends UIState
   /**
    * Browse for a Note Style archive or standalone Note Style JSON file.
    */
-  public function openNoteStyleFile():Void
+  @:bind(menubarItemOpenNoteStyle, MouseEvent.CLICK)
+  public function openNoteStyleFile(_):Void
   {
     if (criticalFailure) return;
 
