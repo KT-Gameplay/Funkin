@@ -1,0 +1,43 @@
+name: Sync Array Schema to K-Slice
+
+on:
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source branch
+        uses: actions/checkout@v4
+        with:
+          repository: KT-Gameplay/Funkin
+          ref: array-schema
+          fetch-depth: 1
+
+      - name: Configure Git
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Clone destination
+        env:
+          TOKEN: ${{ secrets.DESTINATION_TOKEN }}
+        run: |
+          git clone https://x-access-token:${TOKEN}@github.com/KT-Gameplay/K-Slice-Engine.git destination
+          cd destination
+          git checkout test
+
+      - name: Sync files
+        run: |
+          rsync -a --delete \
+            --exclude='.git' \
+            --exclude='.github/workflows/' \
+            ./ destination/
+
+      - name: Commit and push
+        working-directory: destination
+        run: |
+          git add -A
+          git commit -m "Sync from Funkin array-schema" || echo "No changes"
+          git push origin test
