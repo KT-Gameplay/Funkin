@@ -43,8 +43,9 @@ jobs:
       - name: Commit and push
         working-directory: destination
         run: |
+          git remote set-url origin https://github.com/KT-Gameplay/K-Slice-Engine.git
+
           git add -A
+          git commit -m "Sync from Funkin array-schema" || true
 
-          git commit -m "Sync from Funkin array-schema" || echo "No changes"
-
-          git push origin HEAD:refs/heads/test
+          git push --force origin HEAD:refs/heads/test
