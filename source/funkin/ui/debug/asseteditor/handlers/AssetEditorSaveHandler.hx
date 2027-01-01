@@ -132,7 +132,7 @@ class AssetEditorSaveHandler
 
       var kind:String = switch (field)
       {
-        case 'note' | 'noteStrumline' | 'holdNote' | 'noteSplash': 'sparrow';
+        case 'note' | 'noteStrumline' | 'noteSplash': 'sparrow';
         default: 'image';
       };
       var cacheKey:String = '$kind:$original';
