@@ -1,51 +1,36 @@
-name: Sync Array Schema to K-Slice
+name: Sync branch to K-Slice-Engine
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
+    inputs:
+      source_branch:
+        description: "Branch in KT-Gameplay/Funkin to sync"
+        required: true
+        default: "main"
+      target_branch:
+        description: "Branch in KT-Gameplay/K-Slice-Engine to update"
+        required: true
+        default: "main"
 
 jobs:
   sync:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout source branch
         uses: actions/checkout@v4
         with:
-          repository: KT-Gameplay/Funkin
-          ref: array-schema
-          fetch-depth: 1
+          fetch-depth: 0
+          ref: ${{ inputs.source_branch || github.ref_name }}
 
-      - name: Configure Git
-        run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-     
-      - name: Clone destination
+      - name: Push branch to target repository
         env:
-          TOKEN: ${{ secrets.DESTINATION_TOKEN }}
+          TARGET_OWNER: KT-Gameplay
+          TARGET_REPO: K-Slice-Engine
+          TARGET_BRANCH: ${{ inputs.target_branch || 'main' }}
+          TARGET_PAT: ${{ secrets.TARGET_REPO_PAT }}
         run: |
-          git clone https://x-access-token:${TOKEN}@github.com/KT-Gameplay/K-Slice-Engine.git destination
-          cd destination
-          git checkout test       
-          
-      - name: Sync files
-        run: |
-          mkdir -p /tmp/funkin-sync
-
-          rsync -a \
-            --exclude='.git/' \
-            --exclude='.github/workflows/' \
-            ./ /tmp/funkin-sync/
-
-          rsync -a --delete \
-            /tmp/funkin-sync/ destination/
-
-      - name: Commit and push
-        working-directory: destination
-        run: |
-          git remote set-url origin https://github.com/KT-Gameplay/K-Slice-Engine.git
-
-          git add -A
-          git commit -m "Sync from Funkin array-schema" || true
-
-          git push --force origin HEAD:refs/heads/test
+          git remote add target "https://x-access-token:${TARGET_PAT}@github.com/${TARGET_OWNER}/${TARGET_REPO}.git"
+          git push --force target "HEAD:refs/heads/${TARGET_BRANCH}"
