@@ -28,12 +28,19 @@ jobs:
           cd destination
           git checkout test
 
+
       - name: Sync files
         run: |
-          rsync -a --delete \
-            --exclude='.git' \
+          mkdir -p /tmp/funkin-sync
+
+          rsync -a \
+            --exclude='.git/' \
             --exclude='.github/workflows/' \
-            ./ destination/
+            ./ /tmp/funkin-sync/
+
+          rsync -a --delete \
+            /tmp/funkin-sync/ destination/
+
 
       - name: Commit and push
         working-directory: destination
