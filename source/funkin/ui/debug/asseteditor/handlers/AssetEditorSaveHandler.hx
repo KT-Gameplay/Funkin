@@ -137,7 +137,7 @@ class AssetEditorSaveHandler
       };
       var cacheKey:String = '$kind:$original';
       var copiedPath:Null<String> = copied.get(cacheKey);
-      if (copiedPath == null)
+      if (copiedPath == null || copiedPath == '')
       {
         copiedPath = copyGameTexture(original, baseFolder, kind, folder);
         copied.set(cacheKey, copiedPath);
